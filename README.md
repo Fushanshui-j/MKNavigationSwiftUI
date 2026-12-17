@@ -2,11 +2,21 @@
 
 通过 UIHostingController 为 SwiftUI 页面提供 UIKit 导航和页面配置。支持 iOS 16 及以上，使用 Swift 6.2 工具链。
 
-## 远端接入
+## 集成
 
-在 Xcode 的 Add Package Dependencies 中输入 `https://github.com/Fushanshui-j/MKNavigationSwiftUI.git`，选择 Branch 并填写 `master`，把 `MKNavigationSwiftUI` 产品添加到应用 target。
+### Swift Package Manager
 
-使用 CocoaPods 时，将以下声明放进 Podfile 的应用 target，执行 `pod install` 后打开工作区。多个组件共用的依赖只声明一次。
+在 Xcode 的 Add Package Dependencies 中输入 `https://github.com/Fushanshui-j/MKNavigationSwiftUI.git`，选择分支 `master`，将 `MKNavigationSwiftUI` 添加到 App Target。手写 Package.swift 时，分别加入以下两项。
+
+```swift
+// Package.dependencies
+.package(url: "https://github.com/Fushanshui-j/MKNavigationSwiftUI.git", branch: "master")
+
+// target.dependencies
+.product(name: "MKNavigationSwiftUI", package: "MKNavigationSwiftUI")
+```
+
+### CocoaPods
 
 ```ruby
 pod 'MKNavigation', :git => 'https://github.com/Fushanshui-j/MKNavigation.git', :branch => 'master'
@@ -14,44 +24,7 @@ pod 'MKKeyboard', :git => 'https://github.com/Fushanshui-j/MKKeyboard.git', :bra
 pod 'MKNavigationSwiftUI', :git => 'https://github.com/Fushanshui-j/MKNavigationSwiftUI.git', :branch => 'master'
 ```
 
-## 本地接入
-
-Swift Package Manager 在 Xcode 选择 Add Package Dependencies → Add Local，选择本目录，将 MKNavigationSwiftUI 添加到应用目标。
-
-CocoaPods 在应用 target 中加入以下内容，按实际目录调整路径并执行 `pod install`。
-
-```ruby
-pod 'MKNavigation', :path => '../MKNavigation'
-pod 'MKKeyboard', :path => '../MKKeyboard'
-pod 'MKNavigationSwiftUI', :path => '../MKNavigationSwiftUI'
-```
-
-### 多个本地包一起开发
-
-单独添加本包时，SwiftPM 默认从 GitHub 的 `master` 读取 MKNavigation 和 MKKeyboard。若应用也直接添加了这两个包的本地目录，需要让本包使用相同路径，否则会出现 `Conflicting identity`。
-
-将以下目录放在同一层。只需保留实际使用的上层包。
-
-```text
-Components/
-├── MKNavigation/
-├── MKKeyboard/
-├── MKBaseUI/
-└── MKNavigationSwiftUI/
-```
-
-在 `Components` 中运行以下命令，然后在 Xcode 重新解析包依赖。标记文件只在本机生效，已加入 Git 忽略列表。
-
-```sh
-for package in MKBaseUI MKNavigationSwiftUI; do
-    if [ -d "$package" ]; then
-        touch "$package/.use-local-packages"
-        touch "$package/Package.swift"
-    fi
-done
-```
-
-在包目录运行 `swift package dump-package`，确认两项依赖均显示 `fileSystem`，路径指向上面的同级目录。若标记存在但缺少目录，请补齐源码。恢复远端时删除两个上层包各自的标记文件，更新 Package.swift 的修改时间，移除应用中相应的本地覆盖并重新解析。此开关只影响 SwiftPM 的这两个依赖。
+执行 `pod install` 后打开工作区。两种方式任选其一。
 
 ## 运行案例 · 从首页打开详情再返回
 
@@ -147,7 +120,7 @@ struct ConfirmPage: View {
 
 把 MKHostingController(rootView: MKHome()) 作为 MKNavigationController 的根控制器。MKNavigationPushLink 创建新页面并注入 MKNavigation，详情页通过环境对象 pop。用 MKPageConfiguration 控制导航栏、侧滑和键盘。预览可传入 makeNavigation 工厂及 backgroundColor。
 
-SwiftPM 会根据本地联调标记选择 MKNavigation 和 MKKeyboard 的来源，无需 MKBaseUI。
+SwiftPM 会自动解析 MKNavigation 和 MKKeyboard；CocoaPods 需按上文在 Podfile 中同时声明两者的 Git 地址。无需 MKBaseUI。
 
 [示例源码](Example/MKExample.swift)
 
