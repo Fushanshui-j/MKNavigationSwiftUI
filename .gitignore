@@ -5,3 +5,4 @@ DerivedData/
 xcuserdata/
 Pods/
 *.xcuserstate
+/.use-local-packages
