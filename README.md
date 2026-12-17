@@ -2,6 +2,30 @@
 
 通过 UIHostingController 为 SwiftUI 页面提供 UIKit 导航和页面配置。支持 iOS 16 及以上，使用 Swift 6.2 工具链。
 
+## 运行完整示例
+
+```bash
+git clone https://github.com/Fushanshui-j/MKNavigationSwiftUI.git
+open MKNavigationSwiftUI/Example/MKNavigationSwiftUIExample.xcodeproj
+```
+
+用支持 Swift 6.2 的 Xcode 打开[示例工程](Example/MKNavigationSwiftUIExample.xcodeproj)，选择 **MKNavigationSwiftUIExample** 和 iOS 16 或更高版本的 iPhone 模拟器，按 **⌘R**。工程直接引用仓库内的组件源码。首次解析第三方依赖时需要联网，真机运行还需选择签名团队。
+
+[查看完整示例源码](Example/Example.swift) · 集成到已有 App 时，只需参考页面和调用逻辑，保留自己项目的 App 入口。
+
+<img src="Docs/Example.jpg" width="280" alt="MKNavigationSwiftUI 示例在 iPhone 模拟器中的运行效果">
+
+### 操作步骤与预期结果
+
+示例展示同一张名片的两条进入路径。根视图 MKExample 通过 MKNavigationPreview 创建导航容器，MKHome 和 MKDetail 由不同宿主承载。
+
+| 路径 | 操作 | 返回方式 |
+| --- | --- | --- |
+| 声明式链接 | 点「以访客身份查看」打开访客名片 | 侧滑、系统按钮或「返回编辑」 |
+| 校验后跳转 | 输入昵称并点「查看我的名片」。空白昵称不能提交 | 这条路径关闭侧滑，点页面按钮或系统返回按钮 |
+
+两次进入都调用详情页环境里的 `navigation.pop()` 返回。返回后首页保留原来的昵称。可反复进入验证没有重复压栈。将页面移入已有 UIKit 工程时，按下文的宿主方式接入即可，避免创建第二个导航栈。
+
 ## 集成
 
 ### Swift Package Manager
@@ -26,25 +50,7 @@ pod 'MKNavigationSwiftUI', :git => 'https://github.com/Fushanshui-j/MKNavigation
 
 执行 `pod install` 后打开工作区。两种方式任选其一。
 
-## 运行案例 · 从首页打开详情再返回
-
-把 [MKExample.swift](Example/MKExample.swift) 加入 SwiftUI App 的应用目标。文件中已定义 MKHome、MKDetail 和 MKExample，下面任选一种入口。
-
-### 方式一 · SwiftUI 预览或测试页面
-
-将现有 ContentView 的 body 改为 `MKExample()`，也可以在示例文件结尾添加以下预览。
-
-```swift
-#Preview {
-    MKExample()
-}
-```
-
-1. 进入交互预览，点击「打开详情」。页面由 MKNavigationPushLink 压入导航栈。
-2. 点击详情页中的「返回」。MKDetail 从环境中取得 MKNavigation，调用 pop 回到首页。
-3. 再次进入详情，尝试系统侧滑返回。把链接的配置改为 `.init(isSwipeBackEnabled: false)` 后再次测试，此时页面按钮仍能返回。
-
-### 方式二 · 已有 UIKit 导航栈
+## 接入已有 UIKit 导航栈
 
 在 App Target 添加 MKNavigation 产品。在 SceneDelegate 中创建窗口后使用下列代码，两个 import 放在文件顶部。
 
@@ -115,42 +121,6 @@ struct ConfirmPage: View {
 **点击没有反应时**，先确认宿主已进入窗口、属于导航栈、是栈顶且当前没有转场。任何一个条件不满足都会跳过操作。异步请求完成后如果原页面已退出，避免从旧页面继续发起跳转。
 
 **运行时修改配置**，在持有宿主的 UIKit 代码中设置 `host.pageConfiguration.isSwipeBackEnabled = true`。稳定显示的栈顶页会立即同步。`host.updateContent(...)` 用于替换同类型内容，保留原导航对象。
-
-## 示例源码与扩展点
-
-把 MKHostingController(rootView: MKHome()) 作为 MKNavigationController 的根控制器。MKNavigationPushLink 创建新页面并注入 MKNavigation，详情页通过环境对象 pop。用 MKPageConfiguration 控制导航栏、侧滑和键盘。预览可传入 makeNavigation 工厂及 backgroundColor。
-
-SwiftPM 会自动解析 MKNavigation 和 MKKeyboard；CocoaPods 需按上文在 Podfile 中同时声明两者的 Git 地址。无需 MKBaseUI。
-
-[示例源码](Example/MKExample.swift)
-
-```swift
-import SwiftUI
-import MKNavigationSwiftUI
-
-struct MKHome: View {
-    var body: some View {
-        MKNavigationPushLink(configuration: .init(isEnableIQKeyboard: true)) {
-            MKDetail()
-        } label: {
-            Text("打开详情")
-        }
-    }
-}
-
-struct MKDetail: View {
-    @EnvironmentObject private var navigation: MKNavigation
-    var body: some View {
-        Button("返回") { navigation.pop() }
-    }
-}
-
-struct MKExample: View {
-    var body: some View {
-        MKNavigationPreview { MKHome() }
-    }
-}
-```
 
 ## 作者与许可
 
